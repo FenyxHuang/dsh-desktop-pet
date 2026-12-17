@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { SessionId } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { PetSnapshotValue } from '../src/client.ts'
 import { PetController, type PetStatusRemote } from '../src/client/controller.ts'
 

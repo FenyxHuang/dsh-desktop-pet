@@ -31,12 +31,11 @@ Restart `dsh` after installing (bundle layers compose at startup). The whale app
 
 ### Configuration
 
-The bundle applies the `cordis.patch.yml` layer, which mounts two rows:
+The bundle applies the `cordis.patch.yml` layer, which mounts one host row (the browser half is discovered from the package's `dsh.client` declaration; a second row for the same package would run the host half twice and collide on the `petStatus` service):
 
 | id | package | config |
 |---|---|---|
 | `pet-status` | `dsh-desktop-pet` | `balanceScale: 100` (the CNY amount at which the sea reads full; the sea level is `balance / balanceScale`, capped at 1) |
-| `ui-pet` | `dsh-desktop-pet` | — |
 
 The host row reads your DeepSeek API key through the harness's normal credentials (`DEEPSEEK_API_KEY`) and refetches `https://api.deepseek.com/user/balance` at most every 15 seconds. Override any key in your own profile's `cordis.patch.yml`:
 

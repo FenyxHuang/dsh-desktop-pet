@@ -6,7 +6,7 @@
  * widget itself owns no subscription machinery.
  * @module dsh-desktop-pet/client
  */
-import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client';
+import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import { type PetKey } from './locales.ts';
 export { Pet } from './Pet.tsx';
 export type { PetInjected, PetProps } from './Pet.tsx';

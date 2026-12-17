@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useRef, useState, type CSSProperties, type JSX } from 'react'
-import type { SnapshotStore } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { PetPhase, PetSnapshotValue } from '../client.ts'
 import { NS, type PetKey } from './locales.ts'
