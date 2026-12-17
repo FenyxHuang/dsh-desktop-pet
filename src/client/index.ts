@@ -7,7 +7,16 @@
  * @module dsh-desktop-pet/client
  */
 
-import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
+import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+// Type-only: pulls the Remote service Context merge (ctx.remote).
+import type {} from '@deepseek-ai/dsh-api-gateway/client'
+// Type-only: pulls the sessions service Context merge (ctx.sessions).
+import type {} from '@deepseek-ai/dsh-api-session-controller/client'
+// Type-only: pulls the slots registry Context merge (ctx.slots).
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+// Type-only: declares the `mainView` session reference source.
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the ui-layout SlotMap merge (the shell.overlay entry).
@@ -43,6 +52,18 @@ export const inject = ['slots', 'remote', 'sessions', 'locale']
 const POLL_INTERVAL_MS = 1000
 
 /**
+ * Read the session retained by the main view; fall back to the first listed session.
+ * @param ctx - client root context.
+ * @returns the active session id, or undefined when the list is empty or missing.
+ */
+function activeSessionId(ctx: ClientContext): SessionId | undefined {
+  const list = ctx.sessions.list.getSnapshot()
+  const ids = list?.ids ?? []
+  const active = ids.find(id => (list?.byId?.[id]?.retainedBy?.mainView ?? 0) > 0)
+  return active ?? ids[0]
+}
+
+/**
  * Client plugin body: mount the petStatus Remote, register the dictionaries,
  * the snapshot poll, and the shell-overlay widget.
  * @param ctx - client root context.
@@ -52,10 +73,10 @@ export async function apply(ctx: ClientContext): Promise<void> {
 
   await ctx.remote.$mount(petStatusRemote)
 
-  const controller = new PetController(ctx.remote.petStatus)
+  const controller = new PetController(ctx.get('remote.petStatus'))
   ctx.effect(() => {
     const timer = setInterval(() => {
-      const sessionId = ctx.sessions.list.getSnapshot().current
+      const sessionId = activeSessionId(ctx)
       if (sessionId === undefined) return
       void controller.refresh(sessionId)
     }, POLL_INTERVAL_MS)

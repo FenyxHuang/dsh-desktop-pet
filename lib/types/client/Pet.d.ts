@@ -7,7 +7,7 @@
  * ripples with a scrolling wave plus a slow tide.
  */
 import { type JSX } from 'react';
-import type { SnapshotStore } from '@deepseek-ai/dsh-client-runtime/client';
+import type { SnapshotStore } from '@deepseek-ai/dsh-client-store';
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 import type { PetSnapshotValue } from '../client.ts';
 import { NS } from './locales.ts';

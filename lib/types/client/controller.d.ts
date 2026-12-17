@@ -4,8 +4,8 @@
  * cadence; the renderer binds the store through the `hooks` compartment.
  * @module @deepseek-ai/dsh-client-ui-pet/client/controller
  */
-import { type SnapshotStore } from '@deepseek-ai/dsh-client-runtime/client';
-import type { SessionId } from '@deepseek-ai/dsh-client-runtime/client';
+import { type SnapshotStore } from '@deepseek-ai/dsh-client-store';
+import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { PetSnapshotValue } from '../client.ts';
 /**
  * The one Remote call this controller needs. The generated face wraps the

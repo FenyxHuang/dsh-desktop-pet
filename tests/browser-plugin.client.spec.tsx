@@ -9,7 +9,8 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { SlotRegistry, type SessionId } from '@deepseek-ai/dsh-client-runtime/client'
+import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { PetSnapshotValue } from '../src/client.ts'
 import { apply, inject } from '../src/client/index.ts'
 import type { PetInjected } from '../src/client/Pet.tsx'
@@ -20,6 +21,16 @@ afterEach(() => {
 })
 
 const sid = (key: string): SessionId => key as SessionId
+
+/** Session-list snapshot in the DSH 0.3 shape: ordered ids plus per-id summaries. */
+function listSnapshot(ids: SessionId[], retained: Record<string, { mainView?: number }> = {}): unknown {
+  return {
+    ids,
+    byId: Object.fromEntries(ids.map(id => [id, { id, retainedBy: retained[id] ?? {} }])),
+    phase: 'ready',
+    projectionsBySession: {},
+  }
+}
 
 function snapshotValue(): PetSnapshotValue {
   return {
@@ -36,7 +47,9 @@ function snapshotValue(): PetSnapshotValue {
 }
 
 /** Boot the plugin over fake faces; the Remote snapshot records arguments. */
-async function bench(): Promise<{
+async function bench(
+  getList: () => unknown = () => listSnapshot([sid('s1')], { [sid('s1')]: { mainView: 1 } }),
+): Promise<{
   readonly ctx: Context
   readonly snapshot: ReturnType<typeof vi.fn>
   entry(): { id: unknown; order: unknown; locale: unknown; inject: (() => PetInjected) | undefined }
@@ -63,7 +76,7 @@ async function bench(): Promise<{
   } as never, (() => null) as never)
   ctx.provide('locale', new LocaleRuntime(ctx))
   ctx.provide('sessions', {
-    list: { getSnapshot: () => ({ current: sid('s1') }) },
+    list: { getSnapshot: getList },
   })
   const fiber = await ctx.plugin({ inject: [...inject], apply })
   return {
@@ -108,6 +121,46 @@ describe('ui-pet browser plugin', () => {
       await b.dispose()
       vi.useRealTimers()
     }
+  })
+
+  it('prefers the session retained by the main view', async () => {
+    vi.useFakeTimers()
+    const s1 = sid('s1')
+    const s2 = sid('s2')
+    const b = await bench(() => listSnapshot([s1, s2], { [s2]: { mainView: 1 } }))
+    try {
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(b.snapshot).toHaveBeenCalledWith({ sessionId: s2 })
+    } finally {
+      await b.dispose()
+      vi.useRealTimers()
+    }
+  })
+
+  it('falls back to the first listed session when none is retained by the main view', async () => {
+    vi.useFakeTimers()
+    const b = await bench(() => listSnapshot([sid('s1'), sid('s2')]))
+    try {
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(b.snapshot).toHaveBeenCalledWith({ sessionId: sid('s1') })
+    } finally {
+      await b.dispose()
+      vi.useRealTimers()
+    }
+  })
+
+  it('skips polling when the session list is empty or missing', async () => {
+    vi.useFakeTimers()
+    for (const getList of [() => listSnapshot([]), () => undefined]) {
+      const b = await bench(getList)
+      try {
+        await vi.advanceTimersByTimeAsync(1000)
+        expect(b.snapshot).not.toHaveBeenCalled()
+      } finally {
+        await b.dispose()
+      }
+    }
+    vi.useRealTimers()
   })
 
   it('node half and invariant companion load without side effects', async () => {

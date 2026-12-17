@@ -1,7 +1,17 @@
 /** Package-owned invariant companion. @module dsh-desktop-pet/invariant */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { InvariantInstaller } from '@deepseek-ai/dsh-invariants'
+
+/** Minimal shape of a package-owned invariant installer. */
+interface InvariantInstaller {
+  (ctx: Context): void
+  readonly inject: readonly string[]
+}
+
+/** Minimal invariant registry face used by the companion. */
+interface InvariantContext extends Context {
+  invariants: { register(packageName: string, install: InvariantInstaller): () => void }
+}
 
 const PACKAGE_NAME = 'dsh-desktop-pet'
 
@@ -22,4 +32,4 @@ const install: InvariantInstaller = Object.assign(() => {}, { inject: ['petStatu
  * @returns the installed registration's disposer after setup succeeds.
  */
 export const apply = (ctx: Context): Promise<() => void> =>
-  Promise.resolve(ctx.invariants.register(PACKAGE_NAME, install))
+  Promise.resolve((ctx as InvariantContext).invariants.register(PACKAGE_NAME, install))
